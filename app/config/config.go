@@ -1,10 +1,21 @@
-package system
+package config
 
 import (
 	"fmt"
-	"maps"
 	"os"
 )
+
+type Config struct {
+	Matrix struct {
+		Server   string
+		Username string
+		Password string
+		Token    string
+	}
+	Discord struct {
+		BackupPath string
+	}
+}
 
 const (
 	DISCORD_BACKUP_DIR    = "DISCORD_BACKUP_DIR"
@@ -14,23 +25,30 @@ const (
 	MATRIX_PASSWORD       = "MATRIX_PASSWORD"
 )
 
-func GetEnv() (map[string]string, error) {
-	envs, err := checkRequiredEnvs()
+func LoadConfig() (c Config, err error) {
+	filledConfig, err := loadRequiredConfig()
+
 	if err != nil {
-		return nil, err
+		return c, err
 	}
 
-	optionalEnvs, err := checkOptionalEnvs()
+	c.Discord.BackupPath = filledConfig[DISCORD_BACKUP_DIR]
+	c.Matrix.Server = filledConfig[MATRIX_SERVER_ADDRESS]
+
+	filledConfig, err = loadOptionalConfig()
+
 	if err != nil {
-		return nil, err
+		return c, err
 	}
 
-	maps.Copy(envs, optionalEnvs)
+	c.Matrix.Username = filledConfig[MATRIX_USERNAME]
+	c.Matrix.Password = filledConfig[MATRIX_PASSWORD]
+	c.Matrix.Token = filledConfig[MATRIX_TOKEN]
 
-	return envs, nil
+	return c, nil
 }
 
-func checkRequiredEnvs() (map[string]string, error) {
+func loadRequiredConfig() (map[string]string, error) {
 	var requiredEnvs = [2]string{DISCORD_BACKUP_DIR, MATRIX_SERVER_ADDRESS}
 	var filledEnvs = make(map[string]string)
 	for _, env := range requiredEnvs {
@@ -48,7 +66,7 @@ func checkRequiredEnvs() (map[string]string, error) {
 
 }
 
-func checkOptionalEnvs() (map[string]string, error) {
+func loadOptionalConfig() (map[string]string, error) {
 
 	var optionalEnvs = [3]string{MATRIX_TOKEN, MATRIX_USERNAME, MATRIX_PASSWORD}
 	var filledEnvs = make(map[string]string)

@@ -20,7 +20,7 @@ func GetApiClient(baseUrl string) *ApiClient {
 	}
 }
 
-func (c *ApiClient) SendRequest(method string, url string, payload *bytes.Buffer, headers map[string]string) (int, []byte, error) {
+func (c *ApiClient) SendRequest(method string, url string, payload io.Reader, headers map[string]string) (int, []byte, error) {
 	req, err := http.NewRequest(method, url, payload)
 
 	if err != nil {
