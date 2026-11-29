@@ -47,5 +47,5 @@ func (a *App) Run() (err error) {
 
 	err = matrixUc.ImportAllChannels(filesContent)
 
-	return nil
+	return
 }

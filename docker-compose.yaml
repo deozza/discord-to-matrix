@@ -1,14 +1,12 @@
 services:
   discord-to-matrix:
     container_name: discord-to-matrix
-    image: golang:latest
-    volumes:
-      - ./app:/go
-    tty: true
+    build:
+      context: .
+      dockerfile: Dockerfile
     environment:
       DISCORD_BACKUP_DIR: ${DISCORD_BACKUP_DIR}
       MATRIX_SERVER_ADDRESS: ${MATRIX_SERVER_ADDRESS}
       MATRIX_TOKEN: ${MATRIX_TOKEN}
       MATRIX_USERNAME: ${MATRIX_USERNAME}
       MATRIX_PASSWORD: ${MATRIX_PASSWORD}
-    working_dir: /go
