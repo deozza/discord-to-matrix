@@ -50,6 +50,10 @@ func (uc *MatrixUseCases) ImportAllChannels(data map[string]discordModels.Channe
 		uc.logger.Info(fmt.Sprintf("Working on %s", file))
 		structure, err := uc.ImportChannel(content)
 
+		if err != nil {
+			return err
+		}
+
 		for _, message := range content.Messages {
 			err = uc.PostMessageInRoom(structure.Room, message)
 			if err != nil {
@@ -57,10 +61,10 @@ func (uc *MatrixUseCases) ImportAllChannels(data map[string]discordModels.Channe
 			}
 		}
 
-		if err != nil {
-			return err
-		}
+		uc.logger.Info(fmt.Sprintf("All the message of the file %s have been uploaded to the Matrix server", file))
 	}
+
+	uc.logger.Info(fmt.Sprintf("All the channels have been replicated to the Matrix server"))
 
 	return nil
 }
@@ -79,9 +83,8 @@ func (uc *MatrixUseCases) ImportChannel(data discordModels.ChannelContent) (matr
 		return
 	}
 
-	err = uc.repo.AddChildSpaceToParent(matrixRoomRelations.Guild, matrixRoomRelations.Space)
+	err = uc.AddChildSpaceToParent(matrixRoomRelations.Guild, matrixRoomRelations.Space)
 	if err != nil {
-		uc.logger.Error(err.Error())
 		return
 	}
 
@@ -91,11 +94,12 @@ func (uc *MatrixUseCases) ImportChannel(data discordModels.ChannelContent) (matr
 		return
 	}
 
-	err = uc.repo.AddChildSpaceToParent(matrixRoomRelations.Space, matrixRoomRelations.Room)
+	err = uc.AddChildSpaceToParent(matrixRoomRelations.Space, matrixRoomRelations.Room)
 	if err != nil {
-		uc.logger.Error(err.Error())
 		return
 	}
+
+	uc.logger.Info("Structure of Discord channel %s (from guild %s) is fully replicated on the Matrix server", data.Channel.Name, data.Guild.Name)
 
 	return
 }
@@ -104,7 +108,7 @@ func (uc *MatrixUseCases) CreateRoom(name string, roomAlias string, isASpace boo
 	roomId, err := uc.repo.GetRoomId(roomAlias)
 
 	if err != nil {
-		uc.logger.Info(fmt.Sprintf("Room %s already exists", roomAlias))
+		uc.logger.Info(fmt.Sprintf("Room %s already exists. Id : %s", roomAlias, roomId))
 		return roomId.RoomId, nil
 	}
 
@@ -114,26 +118,51 @@ func (uc *MatrixUseCases) CreateRoom(name string, roomAlias string, isASpace boo
 		uc.logger.Error(err.Error())
 	}
 
+	uc.logger.Info(fmt.Sprintf("Room %s has been created. Id : %s", roomAlias, roomId.RoomId))
+
 	return roomId.RoomId, err
 }
 
-func (uc *MatrixUseCases) PostMessageInRoom(room matrixModels.RoomStructure, message discordModels.Message) error {
-	err := uc.repo.PostTextMessage(room, message)
-
+func (uc *MatrixUseCases) AddChildSpaceToParent(parentRoom matrixModels.RoomStructure, childRoom matrixModels.RoomStructure) error {
+	err := uc.repo.AddChildSpaceToParent(parentRoom, childRoom)
 	if err != nil {
+		uc.logger.Error(err.Error())
 		return err
 	}
 
-	for _, sticker := range message.Stickers {
+	uc.logger.Info(fmt.Sprintf("Space %s now contains room %s.", parentRoom.AliasName, childRoom.AliasName))
 
-		uc.postFileOfMessageInRoom(room, sticker.SourceUrl)
+	return nil
+}
+
+func (uc *MatrixUseCases) PostMessageInRoom(room matrixModels.RoomStructure, message discordModels.Message) (err error) {
+	err = uc.repo.PostTextMessage(room, message)
+	uc.logger.Info(fmt.Sprintf("Text message %s has been posted", message.Id))
+
+	if err != nil {
+		uc.logger.Error(err.Error())
+		return
+	}
+
+	for _, sticker := range message.Stickers {
+		err = uc.postFileOfMessageInRoom(room, sticker.SourceUrl)
+		if err != nil {
+			uc.logger.Error(err.Error())
+			return
+		}
 	}
 
 	for _, attachment := range message.Attachments {
-		uc.postFileOfMessageInRoom(room, attachment.Url)
+		err = uc.postFileOfMessageInRoom(room, attachment.Url)
+		if err != nil {
+			uc.logger.Error(err.Error())
+			return
+		}
 	}
 
-	return err
+	uc.logger.Info(fmt.Sprintf("Message %s has been posted with all its attached files", message.Id))
+
+	return
 }
 
 func (uc *MatrixUseCases) postFileOfMessageInRoom(room matrixModels.RoomStructure, path string) (err error) {
@@ -141,17 +170,22 @@ func (uc *MatrixUseCases) postFileOfMessageInRoom(room matrixModels.RoomStructur
 
 	fileInfos, err := fileUseCases.GetFileInfos(path)
 	if err != nil {
+		uc.logger.Error(err.Error())
 		return
 	}
 	uploadFileResponse, err := uc.repo.UploadFile(room, fileInfos)
 	if err != nil {
+		uc.logger.Error(err.Error())
 		return
 	}
+	uc.logger.Info(fmt.Sprintf("File %s has been uploaded", path))
 
 	err = uc.repo.PostFileMessage(room, fileInfos, uploadFileResponse.ContentUri)
 	if err != nil {
+		uc.logger.Error(err.Error())
 		return
 	}
 
+	uc.logger.Info(fmt.Sprintf("File %s has been linked to the previous text message", path))
 	return
 }
