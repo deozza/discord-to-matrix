@@ -8,7 +8,6 @@ import (
 	"net/http"
 	"net/url"
 	"os"
-	"strings"
 
 	client "github.com/deozza/discord-to-matrix/internal/api"
 	discordModels "github.com/deozza/discord-to-matrix/internal/models/discord"
