@@ -14,13 +14,13 @@ type ApiClient struct {
 
 func GetApiClient(baseUrl string) *ApiClient {
 	return &ApiClient{
-		BaseURL:    "https://" + baseUrl,
+		BaseURL:    baseUrl,
 		HTTPClient: &http.Client{Timeout: 5 * time.Second},
 	}
 }
 
 func (c *ApiClient) SendRequest(method string, url string, payload io.Reader, headers map[string]string) (int, []byte, error) {
-	req, err := http.NewRequest(method, url, payload)
+	req, err := http.NewRequest(method, "https://"+url, payload)
 
 	if err != nil {
 		return 500, nil, err

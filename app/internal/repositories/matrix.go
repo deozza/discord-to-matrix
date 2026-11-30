@@ -29,7 +29,7 @@ func (r *MatrixRepository) ValidateToken(token string) error {
 		"Authorization": "Bearer " + token,
 	}
 
-	statusCode, _, err := r.apiClient.SendRequest(http.MethodPost, fmt.Sprintf("%s%s", r.apiClient.BaseURL, "/_matrix/client/v3/account/whoami"), bytes.NewBuffer(nil), headers)
+	statusCode, _, err := r.apiClient.SendRequest(http.MethodGet, fmt.Sprintf("%s%s", r.apiClient.BaseURL, "/_matrix/client/v3/account/whoami"), bytes.NewBuffer(nil), headers)
 
 	if err != nil {
 		return err
@@ -75,18 +75,20 @@ func (r *MatrixRepository) GetRoomId(aliasName string) (*matrixModels.RoomIdResp
 
 	endpoint := "/_matrix/client/v3/directory/room/"
 	queryParameter := url.QueryEscape(fmt.Sprintf("#%s:%s", aliasName, r.apiClient.BaseURL))
-	statusCode, res, err := r.apiClient.SendRequest(http.MethodGet, fmt.Sprintf("%s%s%s", r.apiClient.BaseURL, endpoint, queryParameter), bytes.NewBuffer(nil), headers)
+	fullEndpoint := fmt.Sprintf("%s%s%s", r.apiClient.BaseURL, endpoint, queryParameter)
+
+	statusCode, res, err := r.apiClient.SendRequest(http.MethodGet, fullEndpoint, bytes.NewBuffer(nil), headers)
 
 	if err != nil {
 		return nil, err
 	}
 
-	if statusCode != 200 {
-		return nil, errors.New(getRoomIdResponse.Error)
-	}
-
 	if err = json.Unmarshal(res, &getRoomIdResponse); err != nil {
 		return nil, err
+	}
+
+	if statusCode != 200 {
+		return &getRoomIdResponse, errors.New("Room with alias not found")
 	}
 
 	return &getRoomIdResponse, nil
@@ -105,6 +107,7 @@ func (r *MatrixRepository) CreateRoom(name string, aliasName string, isASpace bo
 		"Content-Type":  "application/json",
 		"Authorization": "Bearer " + r.apiClient.Token,
 	}
+
 	statusCode, res, err := r.apiClient.SendRequest(http.MethodPost, fmt.Sprintf("%s%s", r.apiClient.BaseURL, "/_matrix/client/v3/createRoom"), bytes.NewBuffer(jsonData), headers)
 
 	if err != nil {
@@ -114,7 +117,8 @@ func (r *MatrixRepository) CreateRoom(name string, aliasName string, isASpace bo
 	if err = json.Unmarshal(res, &createRoomResponse); err != nil {
 		return nil, err
 	}
-	if statusCode != 201 {
+
+	if statusCode != 200 {
 		return nil, errors.New(createRoomResponse.Error)
 	}
 
@@ -132,7 +136,7 @@ func (r *MatrixRepository) AddChildSpaceToParent(parentRoom matrixModels.RoomStr
 		"Content-Type":  "application/json",
 		"Authorization": "Bearer " + r.apiClient.Token,
 	}
-	statusCode, res, err := r.apiClient.SendRequest(http.MethodPost, url, bytes.NewBuffer(jsonData), headers)
+	statusCode, res, err := r.apiClient.SendRequest(http.MethodPut, url, bytes.NewBuffer(jsonData), headers)
 
 	if err != nil {
 		return err
@@ -160,7 +164,7 @@ func (r *MatrixRepository) PostTextMessage(room matrixModels.RoomStructure, mess
 		"Content-Type":  "application/json",
 		"Authorization": "Bearer " + r.apiClient.Token,
 	}
-	statusCode, res, err := r.apiClient.SendRequest(http.MethodPost, url, bytes.NewBuffer(jsonData), headers)
+	statusCode, res, err := r.apiClient.SendRequest(http.MethodPut, url, bytes.NewBuffer(jsonData), headers)
 
 	if err != nil {
 		return err
@@ -169,14 +173,14 @@ func (r *MatrixRepository) PostTextMessage(room matrixModels.RoomStructure, mess
 	if err = json.Unmarshal(res, &textMessageResponse); err != nil {
 		return err
 	}
-	if statusCode != 201 {
+	if statusCode != 200 {
 		return errors.New(textMessageResponse.Error)
 	}
 
 	return
 }
 
-func (r *MatrixRepository) UploadFile(room matrixModels.RoomStructure, fileInfos systemModels.FileInfos) (*matrixModels.UploadFileResponse, error) {
+func (r *MatrixRepository) UploadFile(fileInfos systemModels.FileInfos) (*matrixModels.UploadFileResponse, error) {
 	uploadFileResponse := matrixModels.UploadFileResponse{}
 	payload, err := os.Open(fileInfos.FilePath)
 
@@ -196,7 +200,7 @@ func (r *MatrixRepository) UploadFile(room matrixModels.RoomStructure, fileInfos
 		return nil, err
 	}
 
-	if statusCode != 201 {
+	if statusCode != 200 {
 		return nil, errors.New(uploadFileResponse.Error)
 	}
 
@@ -214,7 +218,7 @@ func (r *MatrixRepository) PostFileMessage(room matrixModels.RoomStructure, file
 		"Content-Type":  "application/json",
 		"Authorization": "Bearer " + r.apiClient.Token,
 	}
-	statusCode, res, err := r.apiClient.SendRequest(http.MethodPost, url, bytes.NewBuffer(jsonData), headers)
+	statusCode, res, err := r.apiClient.SendRequest(http.MethodPut, url, bytes.NewBuffer(jsonData), headers)
 
 	if err != nil {
 		return err
@@ -223,7 +227,7 @@ func (r *MatrixRepository) PostFileMessage(room matrixModels.RoomStructure, file
 	if err = json.Unmarshal(res, &fileMessageResponse); err != nil {
 		return err
 	}
-	if statusCode != 201 {
+	if statusCode != 200 {
 		return errors.New(fileMessageResponse.Error)
 	}
 

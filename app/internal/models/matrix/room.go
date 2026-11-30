@@ -2,7 +2,9 @@ package models
 
 import (
 	"fmt"
+	"strconv"
 	"strings"
+	"time"
 
 	discordModels "github.com/deozza/discord-to-matrix/internal/models/discord"
 	systemModels "github.com/deozza/discord-to-matrix/internal/models/system"
@@ -32,6 +34,7 @@ type CreateRoomPayload struct {
 	Preset          string          `json:"preset"`
 	RoomAliasName   string          `json:"room_alias_name"`
 	Topic           string          `json:"topic"`
+	Visibility      string          `json:"visibility"`
 }
 
 type creationContent struct {
@@ -78,16 +81,16 @@ type UploadFileResponse struct {
 func BuildRoomRelations(channelContent discordModels.ChannelContent) RoomRelations {
 	return RoomRelations{
 		Guild: RoomStructure{
-			Name:      channelContent.Guild.Name,
-			AliasName: getNormalizedRoomName(channelContent.Guild.Name),
+			Name:      channelContent.Guild.Name + "-" + strconv.FormatInt(time.Now().Unix(), 10),
+			AliasName: getNormalizedRoomName(channelContent.Guild.Name + "-" + strconv.FormatInt(time.Now().Unix(), 10)),
 		},
 		Space: RoomStructure{
-			Name:      channelContent.Channel.Category,
-			AliasName: getNormalizedRoomName(channelContent.Channel.Category),
+			Name:      channelContent.Channel.Category + "-" + strconv.FormatInt(time.Now().Unix(), 10),
+			AliasName: getNormalizedRoomName(channelContent.Channel.Category + "-" + strconv.FormatInt(time.Now().Unix(), 10)),
 		},
 		Room: RoomStructure{
-			Name:      channelContent.Channel.Name,
-			AliasName: getNormalizedRoomName(channelContent.Channel.Name),
+			Name:      channelContent.Channel.Name + "-" + strconv.FormatInt(time.Now().Unix(), 10),
+			AliasName: getNormalizedRoomName(channelContent.Channel.Name + "-" + strconv.FormatInt(time.Now().Unix(), 10)),
 		},
 	}
 }
@@ -101,6 +104,7 @@ func BuildCreateRoomPayload(roomType string, name string, aliasName string) Crea
 		Name:          name,
 		Preset:        "private_chat",
 		RoomAliasName: aliasName,
+		Visibility:    "public",
 	}
 }
 
