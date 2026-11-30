@@ -76,7 +76,7 @@ func (r *SystemRepository) AddToMessageLogFile(filePath string, messageId string
 		return
 	}
 
-	err = os.WriteFile("", encodedMessageList, 0750)
+	err = os.WriteFile(filePath, encodedMessageList, 0750)
 
 	return
 }

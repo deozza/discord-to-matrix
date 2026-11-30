@@ -112,7 +112,6 @@ func (uc *MatrixUseCases) ImportChannel(data discordModels.ChannelContent) (matr
 	}
 
 	os.MkdirAll("var/guilds/"+matrixRoomRelations.Guild.AliasName+"/"+matrixRoomRelations.Space.AliasName+"/"+matrixRoomRelations.Room.AliasName, 0750)
-	fmt.Println(uc.systemRepository.GetMessageLogFilePathForRoom(matrixRoomRelations))
 	if _, err := os.Stat(uc.systemRepository.GetMessageLogFilePathForRoom(matrixRoomRelations)); os.IsNotExist(err) {
 		defaultValue, _ := json.Marshal([]string{})
 		os.WriteFile(uc.systemRepository.GetMessageLogFilePathForRoom(matrixRoomRelations), defaultValue, 0750)
@@ -235,7 +234,7 @@ func (uc *MatrixUseCases) getContentUriOfFile(fileInfos models.FileInfos) (strin
 	}
 
 	if val, ok := uploadedFiles[fileInfos.FilePath]; ok {
-		uc.logger.Info(uc.systemRepository.GetFunctionName() + " : " + fmt.Sprintf("File %s has already been uploaded. Skipping directly to linking it in a message.", fileInfos.FilePath))
+		uc.logger.Info(uc.systemRepository.GetFunctionName() + " : " + fmt.Sprintf("File %s has already been uploaded. Skipping directly to linking it to a message.", fileInfos.FilePath))
 		return val, nil
 	}
 
