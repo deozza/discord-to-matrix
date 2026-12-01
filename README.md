@@ -51,21 +51,16 @@ docker run --rm -v ./discord:/out tyrrrz/discordchatexporter:stable exportguild 
 | MATRIX_PASSWORD       | Password of a valid Matrix account on the previously provided server                       | NO (if `MATRIX_TOKEN` is filled)                           |
 | MATRIX_TOKEN          | Token of a valid session on the previously provided server                                 | NO (if `MATRIX_USERNAME` and `MATRIX_PASSWORD` are filled) |
 
-- build the env and install the dependencies
-
-```bash
-docker compose up -d --build
-docker compose exec discord-to-matrix go mod tidy
-```
-
 - run the script
 
 ```bash
-docker compose exec discord-to-matrix go run main.go
+docker compose up --build
 ```
 
 ## Roadmap
-
-1. clean the code and better architecture
-2. create an entrypoint to immediately run the script at the container start
-3. modify the Dockerfile to integrate the [discordchatexporter](https://github.com/tyrrrz/discordchatexporter) CLI and run the guild backup at the container build
+ 
+- [X] clean the code and better architecture 
+- [X] create an entrypoint to immediately run the script at the container start
+  - made it as a Dockerfile `CMD`
+- [] modify the Dockerfile to integrate the [discordchatexporter](https://github.com/tyrrrz/discordchatexporter) CLI and run the guild backup at the container build
+- [] fallback to resume message upload when interrupted
