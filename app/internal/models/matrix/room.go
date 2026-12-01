@@ -2,9 +2,7 @@ package models
 
 import (
 	"fmt"
-	"strconv"
 	"strings"
-	"time"
 
 	discordModels "github.com/deozza/discord-to-matrix/internal/models/discord"
 	systemModels "github.com/deozza/discord-to-matrix/internal/models/system"
@@ -34,7 +32,6 @@ type CreateRoomPayload struct {
 	Preset          string          `json:"preset"`
 	RoomAliasName   string          `json:"room_alias_name"`
 	Topic           string          `json:"topic"`
-	Visibility      string          `json:"visibility"`
 }
 
 type creationContent struct {
@@ -81,30 +78,31 @@ type UploadFileResponse struct {
 func BuildRoomRelations(channelContent discordModels.ChannelContent) RoomRelations {
 	return RoomRelations{
 		Guild: RoomStructure{
-			Name:      channelContent.Guild.Name + "-" + strconv.FormatInt(time.Now().Unix(), 10),
-			AliasName: getNormalizedRoomName(channelContent.Guild.Name + "-" + strconv.FormatInt(time.Now().Unix(), 10)),
+			Name:      channelContent.Guild.Name,
+			AliasName: getNormalizedRoomName(channelContent.Guild.Name),
 		},
 		Space: RoomStructure{
-			Name:      channelContent.Channel.Category + "-" + strconv.FormatInt(time.Now().Unix(), 10),
-			AliasName: getNormalizedRoomName(channelContent.Channel.Category + "-" + strconv.FormatInt(time.Now().Unix(), 10)),
+			Name:      channelContent.Channel.Category,
+			AliasName: getNormalizedRoomName(channelContent.Channel.Category),
 		},
 		Room: RoomStructure{
-			Name:      channelContent.Channel.Name + "-" + strconv.FormatInt(time.Now().Unix(), 10),
-			AliasName: getNormalizedRoomName(channelContent.Channel.Name + "-" + strconv.FormatInt(time.Now().Unix(), 10)),
+			Name:      channelContent.Channel.Name,
+			AliasName: getNormalizedRoomName(channelContent.Channel.Name),
+			Topic:     channelContent.Channel.Topic,
 		},
 	}
 }
 
-func BuildCreateRoomPayload(roomType string, name string, aliasName string) CreateRoomPayload {
+func BuildCreateRoomPayload(roomType string, roomStructure RoomStructure) CreateRoomPayload {
 	return CreateRoomPayload{
 		CreationContent: creationContent{
 			MFederate: false,
 			Type:      roomType,
 		},
-		Name:          name,
+		Name:          roomStructure.Name,
 		Preset:        "private_chat",
-		RoomAliasName: aliasName,
-		Visibility:    "public",
+		RoomAliasName: roomStructure.AliasName,
+		Topic:         roomStructure.Topic,
 	}
 }
 

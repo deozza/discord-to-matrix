@@ -80,7 +80,7 @@ func (uc *MatrixUseCases) ImportAllChannels(data map[string]discordModels.Channe
 
 func (uc *MatrixUseCases) ImportChannel(data discordModels.ChannelContent) (matrixRoomRelations matrixModels.RoomRelations, err error) {
 	matrixRoomRelations = uc.matrixRepository.ConvertDiscordChannelToMatrixStructure(data)
-	matrixRoomRelations.Guild.RoomId, err = uc.CreateRoom(matrixRoomRelations.Guild.Name, matrixRoomRelations.Guild.AliasName, true)
+	matrixRoomRelations.Guild.RoomId, err = uc.CreateRoom(matrixRoomRelations.Guild, true)
 	if err != nil {
 		uc.logger.Error(uc.systemRepository.GetFunctionName() + " : " + err.Error())
 		return
@@ -88,7 +88,7 @@ func (uc *MatrixUseCases) ImportChannel(data discordModels.ChannelContent) (matr
 
 	os.MkdirAll("var/guilds/"+matrixRoomRelations.Guild.AliasName, 0750)
 
-	matrixRoomRelations.Space.RoomId, err = uc.CreateRoom(matrixRoomRelations.Space.Name, matrixRoomRelations.Space.AliasName, true)
+	matrixRoomRelations.Space.RoomId, err = uc.CreateRoom(matrixRoomRelations.Space, true)
 	if err != nil {
 		uc.logger.Error(uc.systemRepository.GetFunctionName() + " : " + err.Error())
 		return
@@ -100,7 +100,7 @@ func (uc *MatrixUseCases) ImportChannel(data discordModels.ChannelContent) (matr
 	}
 	os.MkdirAll("var/guilds/"+matrixRoomRelations.Guild.AliasName+"/"+matrixRoomRelations.Space.AliasName, 0750)
 
-	matrixRoomRelations.Room.RoomId, err = uc.CreateRoom(matrixRoomRelations.Room.Name, matrixRoomRelations.Room.AliasName, false)
+	matrixRoomRelations.Room.RoomId, err = uc.CreateRoom(matrixRoomRelations.Room, false)
 	if err != nil {
 		uc.logger.Error(uc.systemRepository.GetFunctionName() + " : " + err.Error())
 		return
@@ -128,21 +128,21 @@ func (uc *MatrixUseCases) ImportChannel(data discordModels.ChannelContent) (matr
 	return
 }
 
-func (uc *MatrixUseCases) CreateRoom(name string, roomAlias string, isASpace bool) (string, error) {
-	roomId, err := uc.matrixRepository.GetRoomId(roomAlias)
+func (uc *MatrixUseCases) CreateRoom(roomStructure matrixModels.RoomStructure, isASpace bool) (string, error) {
+	roomId, err := uc.matrixRepository.GetRoomId(roomStructure.AliasName)
 
 	if err == nil || roomId.ErrorCode == "" {
-		uc.logger.Info(uc.systemRepository.GetFunctionName() + " : " + fmt.Sprintf("Room %s already exists. Id : %s", roomAlias, roomId))
+		uc.logger.Info(uc.systemRepository.GetFunctionName() + " : " + fmt.Sprintf("Room %s already exists. Id : %s", roomStructure.AliasName, roomId))
 		return roomId.RoomId, nil
 	}
 
-	roomId, err = uc.matrixRepository.CreateRoom(name, roomAlias, isASpace)
+	roomId, err = uc.matrixRepository.CreateRoom(roomStructure, isASpace)
 
 	if err != nil {
-		uc.logger.Error(uc.systemRepository.GetFunctionName() + " : " + roomAlias + err.Error())
+		uc.logger.Error(uc.systemRepository.GetFunctionName() + " : " + roomStructure.AliasName + err.Error())
 	}
 
-	uc.logger.Info(fmt.Sprintf(uc.systemRepository.GetFunctionName()+" : "+"Room %s has been created. Id : %s", roomAlias, roomId.RoomId))
+	uc.logger.Info(fmt.Sprintf(uc.systemRepository.GetFunctionName()+" : "+"Room %s has been created. Id : %s", roomStructure.AliasName, roomId.RoomId))
 
 	return roomId.RoomId, err
 }

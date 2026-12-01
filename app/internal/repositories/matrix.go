@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/google/uuid"
 	"net/http"
 	"net/url"
 	"os"
@@ -94,7 +95,7 @@ func (r *MatrixRepository) GetRoomId(aliasName string) (*matrixModels.RoomIdResp
 	return &getRoomIdResponse, nil
 }
 
-func (r *MatrixRepository) CreateRoom(name string, aliasName string, isASpace bool) (*matrixModels.RoomIdResponse, error) {
+func (r *MatrixRepository) CreateRoom(roomStructure matrixModels.RoomStructure, isASpace bool) (*matrixModels.RoomIdResponse, error) {
 	createRoomResponse := matrixModels.RoomIdResponse{}
 
 	roomType := ""
@@ -102,7 +103,7 @@ func (r *MatrixRepository) CreateRoom(name string, aliasName string, isASpace bo
 		roomType = "m.space"
 	}
 
-	jsonData, err := json.Marshal(matrixModels.BuildCreateRoomPayload(roomType, name, aliasName))
+	jsonData, err := json.Marshal(matrixModels.BuildCreateRoomPayload(roomType, roomStructure))
 	headers := map[string]string{
 		"Content-Type":  "application/json",
 		"Authorization": "Bearer " + r.apiClient.Token,
@@ -158,7 +159,7 @@ func (r *MatrixRepository) PostTextMessage(room matrixModels.RoomStructure, mess
 
 	jsonData, err := json.Marshal(matrixModels.BuildTextMessagePayload(message))
 
-	url := fmt.Sprintf("%s%s%s%s", r.apiClient.BaseURL, "/_matrix/client/v3/rooms/", url.QueryEscape(room.RoomId), "/state/m.room.message")
+	url := fmt.Sprintf("%s%s%s%s%s", r.apiClient.BaseURL, "/_matrix/client/v3/rooms/", url.QueryEscape(room.RoomId), "/send/m.room.message/", uuid.New().String())
 
 	headers := map[string]string{
 		"Content-Type":  "application/json",
@@ -212,7 +213,7 @@ func (r *MatrixRepository) PostFileMessage(room matrixModels.RoomStructure, file
 
 	jsonData, err := json.Marshal(matrixModels.BuildFileMessagePayload(fileInfos, contentUri))
 
-	url := fmt.Sprintf("%s%s%s%s", r.apiClient.BaseURL, "/_matrix/client/v3/rooms/", url.QueryEscape(room.RoomId), "/state/m.room.message")
+	url := fmt.Sprintf("%s%s%s%s%s", r.apiClient.BaseURL, "/_matrix/client/v3/rooms/", url.QueryEscape(room.RoomId), "/send/m.room.message/", uuid.New().String())
 
 	headers := map[string]string{
 		"Content-Type":  "application/json",
