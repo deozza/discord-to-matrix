@@ -63,4 +63,4 @@ docker compose up --build
 - [X] create an entrypoint to immediately run the script at the container start
   - made it as a Dockerfile `CMD`
 - [] modify the Dockerfile to integrate the [discordchatexporter](https://github.com/tyrrrz/discordchatexporter) CLI and run the guild backup at the container build
-- [] fallback to resume message upload when interrupted
+- [X] fallback to resume message upload when interrupted
