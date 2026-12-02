@@ -32,7 +32,7 @@ func LoadConfig() (c Config, err error) {
 		return c, err
 	}
 
-	c.Discord.BackupPath = filledConfig[DISCORD_BACKUP_DIR]
+	c.Discord.BackupPath = "/go/var/discordBackup"
 	c.Matrix.Server = filledConfig[MATRIX_SERVER_ADDRESS]
 
 	filledConfig, err = loadOptionalConfig()

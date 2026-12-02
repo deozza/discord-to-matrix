@@ -4,8 +4,9 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+      args:
+        DISCORD_BACKUP_DIR: ${DISCORD_BACKUP_DIR}
     environment:
-      DISCORD_BACKUP_DIR: ${DISCORD_BACKUP_DIR}
       MATRIX_SERVER_ADDRESS: ${MATRIX_SERVER_ADDRESS}
       MATRIX_TOKEN: ${MATRIX_TOKEN}
       MATRIX_USERNAME: ${MATRIX_USERNAME}
